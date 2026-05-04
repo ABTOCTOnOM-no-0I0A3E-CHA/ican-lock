@@ -2,18 +2,39 @@
 REM ========================================================================
 REM  IcanLock kiosk-агент — установка на ПК студии.
 REM
+REM  Использование:
+REM    install.bat <STUDIO_UUID>
+REM
+REM  Пример:
+REM    install.bat 4870e40a-a8b4-4ece-9133-ce5c1fb4fc1b
+REM
 REM  Запускать ТОЛЬКО под учёткой kiosk-юзера (не администратора).
-REM  Скрипт копирует exe в C:\ICAN\, прописывает shell-replacement в реестре
-REM  ТЕКУЩЕГО юзера и регистрирует автостарт. Под админом всё работает как
-REM  обычно — это позволяет удалённо чинить машину через RustDesk.
+REM  Скрипт:
+REM   1. Скопирует exe в C:\ICAN\
+REM   2. Запишет StudioId в реестр HKCU\Software\ICAN\StudioId
+REM   3. Пропишет shell-replacement (вместо explorer.exe)
+REM   4. Заблокирует Task Manager и Win+R через политики
 REM ========================================================================
 
 setlocal
 
+if "%~1"=="" (
+    echo.
+    echo ОШИБКА: не указан UUID студии.
+    echo Использование: install.bat ^<STUDIO_UUID^>
+    echo Пример:        install.bat 4870e40a-a8b4-4ece-9133-ce5c1fb4fc1b
+    pause
+    exit /b 1
+)
+
+set STUDIO_ID=%~1
+set TARGET=C:\ICAN
+
 echo === IcanLock installer ===
+echo Studio: %STUDIO_ID%
+echo Target: %TARGET%
 
 REM 1. Скопировать файлы
-set TARGET=C:\ICAN
 if not exist "%TARGET%" mkdir "%TARGET%"
 xcopy /Y /I "publish\*" "%TARGET%\"
 if errorlevel 1 (
@@ -22,19 +43,20 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 2. Прописать shell-replacement для текущего юзера.
-REM    Под этой учёткой при логине будет грузиться IcanLock вместо explorer.
+REM 2. Записать конфиг в реестр HKCU\Software\ICAN
+echo === пишем StudioId в реестр ===
+reg add "HKCU\Software\ICAN" /v StudioId /t REG_SZ /d "%STUDIO_ID%" /f
+
+REM 3. Прописать shell-replacement для текущего юзера
 echo === регистрируем shell для текущего юзера ===
 reg add "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" ^
     /v Shell /t REG_SZ /d "%TARGET%\IcanLock.exe" /f
 
-REM 3. Дублирующий autostart — на случай если юзер вышел и зашёл снова,
-REM    или если shell-key сбросился после Windows Update.
+REM 4. Дублирующий autostart на случай если shell-key сбросился
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" ^
     /v IcanLock /t REG_SZ /d "%TARGET%\IcanLock.exe" /f
 
-REM 4. Перехват UAC: запретить в политиках Win+R, Task Manager (для kiosk-user).
-REM    Эти ключи действуют только для текущего юзера (HKCU).
+REM 5. Политики kiosk
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
     /v DisableTaskMgr /t REG_DWORD /d 1 /f
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
@@ -42,7 +64,9 @@ reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
 
 echo.
 echo === Установка завершена. ===
+echo StudioId сохранён: %STUDIO_ID%
 echo Перезайди под этой учёткой — вместо рабочего стола загрузится IcanLock.
-echo Чтобы откатить: удали HKCU\...\Winlogon\Shell или замени на explorer.exe
+echo.
+echo Откатить shell: reg delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f
 pause
 endlocal

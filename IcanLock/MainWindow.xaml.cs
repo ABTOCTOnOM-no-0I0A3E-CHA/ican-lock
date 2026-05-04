@@ -33,6 +33,14 @@ public partial class MainWindow : Window
     {
         _hook.Enable();
         StartClock();
+
+        if (string.IsNullOrEmpty(App.Config.Pc.StudioId))
+        {
+            ShowLockScreen();
+            StatusText.Text = "ПК не привязан к студии. Запустите install.bat <STUDIO_UUID> от админа.";
+            return;
+        }
+
         StartHeartbeat();
         await CheckExistingSessionAsync();
         ShowLockScreen();
