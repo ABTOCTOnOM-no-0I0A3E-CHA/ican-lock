@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  unattend.xml для Windows 10/11 LTSC.
+
+  Создаёт два аккаунта:
+   - admin   (с правами админа, для удалённого обслуживания через RustDesk)
+   - kiosk   (обычный юзер, под ним грузится IcanLock)
+
+  Положить как C:\unattend.xml перед sysprep:
+    C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown /unattend:C:\unattend.xml
+
+  При первом старте Windows из этого образа создаст оба юзера, не покажет
+  OOBE, не спросит про пароли — всё уже зашито.
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS"
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+
+      <UserAccounts>
+        <LocalAccounts>
+          <LocalAccount wcm:action="add">
+            <Name>admin</Name>
+            <Group>Administrators</Group>
+            <Password>
+              <Value>REPLACE_WITH_BCRYPT_PASSWORD</Value>
+              <PlainText>true</PlainText>
+            </Password>
+            <DisplayName>ICAN Admin</DisplayName>
+          </LocalAccount>
+          <LocalAccount wcm:action="add">
+            <Name>kiosk</Name>
+            <Group>Users</Group>
+            <Password>
+              <Value>kiosk_pass_123</Value>
+              <PlainText>true</PlainText>
+            </Password>
+            <DisplayName>ICAN Kiosk</DisplayName>
+          </LocalAccount>
+        </LocalAccounts>
+      </UserAccounts>
+
+      <AutoLogon>
+        <Username>kiosk</Username>
+        <Password>
+          <Value>kiosk_pass_123</Value>
+          <PlainText>true</PlainText>
+        </Password>
+        <Enabled>true</Enabled>
+        <LogonCount>9999</LogonCount>
+      </AutoLogon>
+
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <NetworkLocation>Work</NetworkLocation>
+        <ProtectYourPC>3</ProtectYourPC>
+        <SkipUserOOBE>true</SkipUserOOBE>
+        <SkipMachineOOBE>true</SkipMachineOOBE>
+      </OOBE>
+
+      <FirstLogonCommands>
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <CommandLine>cmd.exe /c C:\ICAN\post-install.bat</CommandLine>
+          <Description>Post-install: setup IcanLock + RustDesk</Description>
+        </SynchronousCommand>
+      </FirstLogonCommands>
+
+      <TimeZone>Russian Standard Time</TimeZone>
+    </component>
+  </settings>
+
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <ComputerName>ICAN-PC-*</ComputerName>
+    </component>
+  </settings>
+</unattend>
