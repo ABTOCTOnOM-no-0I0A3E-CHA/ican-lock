@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Threading;
 using IcanLock.Services;
+using Key = System.Windows.Input.Key;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using TextCompositionEventArgs = System.Windows.Input.TextCompositionEventArgs;
 
 namespace IcanLock;
 
@@ -164,7 +166,7 @@ public partial class MainWindow : Window
         // Не блокируем main thread — спросим в отдельном потоке.
         Task.Run(() =>
         {
-            MessageBox.Show(
+            System.Windows.MessageBox.Show(
                 $"Сессия закончится через {(int)Math.Ceiling(remaining.TotalMinutes)} мин. " +
                 "Сохраните файлы и выйдите из программ.",
                 "ICAN — внимание",

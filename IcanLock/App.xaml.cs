@@ -1,16 +1,15 @@
 using System.IO;
-using System.Windows;
 using IcanLock.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace IcanLock;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     public static AppConfig Config { get; private set; } = null!;
     public static ApiClient Api { get; private set; } = null!;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
         base.OnStartup(e);
 
