@@ -48,7 +48,7 @@ mkdir "C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config" 
   echo verification-method = 'use-permanent-password'
   echo.
   echo [options.permanent-password]
-  echo password = 'CHANGE_ME_PER_HOST'
+  echo password = 'IcanRemote2026'
 ) > "%RD_CFG%"
 
 REM ===== 3. IcanLock в C:\ICAN\ =====

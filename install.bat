@@ -56,11 +56,36 @@ REM 4. Дублирующий autostart на случай если shell-key с�
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" ^
     /v IcanLock /t REG_SZ /d "%TARGET%\IcanLock.exe" /f
 
-REM 5. Политики kiosk
+REM 5. Политики kiosk — глушим Ctrl+Alt+Del меню целиком
+echo === применяем kiosk-политики ===
+
+REM HKCU — для текущего юзера
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
     /v DisableTaskMgr /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
+    /v DisableLockWorkstation /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
+    /v DisableChangePassword /t REG_DWORD /d 1 /f
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
     /v NoRun /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
+    /v NoLogoff /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
+    /v NoClose /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
+    /v StartMenuLogOff /t REG_DWORD /d 1 /f
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer" ^
+    /v NoStartMenuMorePrograms /t REG_DWORD /d 1 /f
+
+REM HKLM — машинные политики (нужны админ-права чтобы записать).
+REM   Если у kiosk-юзера прав нет, эти строки тихо упадут — это ок,
+REM   ставь под админом отдельно или просто оставь HKCU-уровня.
+reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
+    /v HideFastUserSwitching /t REG_DWORD /d 1 /f >nul 2>&1
+reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
+    /v DisableLockWorkstation /t REG_DWORD /d 1 /f >nul 2>&1
+reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" ^
+    /v NoLogoff /t REG_DWORD /d 1 /f >nul 2>&1
 
 echo.
 echo === Установка завершена. ===
