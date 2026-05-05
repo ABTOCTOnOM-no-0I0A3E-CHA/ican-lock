@@ -39,14 +39,25 @@ public sealed class UpdateService
     /// </summary>
     public static bool IsSessionActive { get; set; } = false;
 
+    /// <summary>
+    /// Принудительная проверка апдейта по запросу из UI (dev-кнопка).
+    /// Выполняет тот же check что и timer.
+    /// </summary>
+    public Task ForceCheckAsync() => CheckOnceAsync();
+
     private async Task CheckOnceAsync()
     {
         try
         {
-            var serverVer = (await _http.GetStringAsync(VersionUrl)).Trim();
-            var localVer = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
+            var serverVerStr = (await _http.GetStringAsync(VersionUrl)).Trim();
+            var localVer = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+            if (!Version.TryParse(serverVerStr, out var serverVer))
+            {
+                Debug.WriteLine($"updater: bad server version '{serverVerStr}'");
+                return;
+            }
 
-            if (string.IsNullOrEmpty(serverVer) || serverVer == localVer)
+            if (serverVer <= localVer)
             {
                 Debug.WriteLine($"updater: up-to-date (local={localVer} server={serverVer})");
                 return;
@@ -107,9 +118,9 @@ public sealed class UpdateService
         };
         Process.Start(psi);
 
-        Application.Current.Dispatcher.Invoke(() =>
-        {
-            Application.Current.Shutdown();
-        });
+        // Выходим жёстко через Environment.Exit, чтобы не сработал
+        // MainWindow.Closing (он блокирует обычное закрытие окна для kiosk).
+        // bat-скрипт через 2 сек запустит обновлённый exe.
+        Environment.Exit(0);
     }
 }

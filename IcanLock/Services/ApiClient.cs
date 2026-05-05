@@ -26,6 +26,14 @@ public sealed class ApiClient
         _http.DefaultRequestHeaders.Add("X-Kiosk-Token", config.Api.KioskToken);
     }
 
+    public async Task<List<StudioListItem>> GetStudiosAsync(CancellationToken ct = default)
+    {
+        var resp = await _http.GetAsync("/api/v1/studios?limit=200", ct);
+        resp.EnsureSuccessStatusCode();
+        var env = await resp.Content.ReadFromJsonAsync<ApiEnvelope<List<StudioListItem>>>(JsonOptions, ct);
+        return env?.Data ?? new();
+    }
+
     public async Task<HostState> GetHostStateAsync(CancellationToken ct = default)
     {
         var url = $"/api/v1/kiosk/host/state?hostName={Uri.EscapeDataString(_config.Pc.HostName)}";
@@ -81,6 +89,14 @@ public sealed class ApiError
 {
     public string? Code { get; set; }
     public string? Message { get; set; }
+}
+
+public sealed class StudioListItem
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? City { get; set; }
+    public string? Address { get; set; }
 }
 
 public sealed class HostState

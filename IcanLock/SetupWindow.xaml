@@ -1,0 +1,67 @@
+<Window x:Class="IcanLock.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ICAN — Настройка ПК"
+        WindowStyle="None"
+        WindowState="Maximized"
+        ResizeMode="NoResize"
+        Topmost="True"
+        Background="#0A0A0A" Foreground="#FFFFFF"
+        FontFamily="Segoe UI">
+  <Grid>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="520">
+      <TextBlock Text="ICAN" FontSize="48" FontWeight="Bold"
+                 Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+      <TextBlock Text="Первая настройка — выбери студию"
+                 FontSize="16" Foreground="#9F9F9F"
+                 HorizontalAlignment="Center" Margin="0,8,0,32"/>
+
+      <Border CornerRadius="8" Background="#141515" Padding="0">
+        <StackPanel>
+          <TextBox x:Name="SearchBox"
+                   Text=""
+                   FontSize="14"
+                   Background="Transparent" Foreground="#FFFFFF"
+                   CaretBrush="#FFFFFF" BorderThickness="0,0,0,1"
+                   BorderBrush="#222"
+                   Padding="14,10"
+                   TextChanged="SearchBox_TextChanged"
+                   Tag="Поиск по названию или городу"/>
+          <ListBox x:Name="StudioList"
+                   Background="Transparent" Foreground="#FFFFFF"
+                   BorderThickness="0"
+                   Height="320"
+                   SelectionChanged="StudioList_SelectionChanged"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ItemContainerStyle="{StaticResource {x:Type ListBoxItem}}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="14,8">
+                  <TextBlock Text="{Binding Name}" FontSize="14" Foreground="#FFFFFF"/>
+                  <TextBlock FontSize="11" Foreground="#888">
+                    <Run Text="{Binding City}"/>
+                    <Run Text=" · "/>
+                    <Run Text="{Binding Id}"/>
+                  </TextBlock>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+
+      <TextBlock x:Name="StatusText" Text="Загружаем список студий…"
+                 FontSize="12" Foreground="#888"
+                 HorizontalAlignment="Center" Margin="0,16,0,0"/>
+
+      <Button x:Name="ConfirmBtn"
+              Content="✓ Привязать к выбранной студии"
+              Click="ConfirmBtn_Click"
+              IsEnabled="False"
+              Background="#3b82f6" Foreground="#FFFFFF"
+              FontSize="14" Padding="14,12"
+              BorderThickness="0" Cursor="Hand"
+              Margin="0,16,0,0"/>
+    </StackPanel>
+  </Grid>
+</Window>

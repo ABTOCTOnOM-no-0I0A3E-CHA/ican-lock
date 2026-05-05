@@ -16,6 +16,10 @@ public partial class App : System.Windows.Application
         Api = new ApiClient(Config);
         Updater = new UpdateService();
 
+        // Гарантируем что scheduled task watchdog'а на месте.
+        // Если юзер её удалил/повредил — пересоздадим.
+        WatchdogService.EnsureInstalled();
+
         var window = new MainWindow();
         window.Show();
     }

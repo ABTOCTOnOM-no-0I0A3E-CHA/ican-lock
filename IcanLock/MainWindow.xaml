@@ -54,6 +54,31 @@
                    FontSize="13" Foreground="#444"
                    HorizontalAlignment="Center" Margin="0,40,0,0"/>
       </StackPanel>
+
+      <!-- Dev-кнопки: обновление + смена студии. После пилота убрать. -->
+      <StackPanel Orientation="Horizontal"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                  Margin="0,0,16,16">
+        <Button x:Name="ChangeStudioBtn"
+                Content="🏢 Сменить студию"
+                Click="ChangeStudioBtn_Click"
+                Background="#1A1A1A" Foreground="#888"
+                FontSize="11" BorderThickness="0"
+                Padding="10,6" Margin="0,0,8,0"
+                Cursor="Hand"/>
+        <Button x:Name="UpdateBtn"
+                Content="🔄 Обновить ПО"
+                Click="UpdateBtn_Click"
+                Background="#1A1A1A" Foreground="#888"
+                FontSize="11" BorderThickness="0"
+                Padding="10,6"
+                Cursor="Hand"/>
+      </StackPanel>
+      <TextBlock x:Name="UpdateStatusText"
+                 Text=""
+                 FontSize="11" Foreground="#666"
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Margin="0,0,16,44"/>
     </Grid>
 
   </Grid>

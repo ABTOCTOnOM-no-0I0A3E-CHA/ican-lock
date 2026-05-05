@@ -4,12 +4,14 @@ namespace IcanLock;
 
 public partial class SessionBadgeWindow : Window
 {
-    public SessionBadgeWindow()
+    private readonly MainWindow _main;
+
+    public SessionBadgeWindow(MainWindow main)
     {
         InitializeComponent();
+        _main = main;
         Loaded += (_, _) =>
         {
-            // Прижимаем к правому верхнему углу основного экрана
             var workArea = SystemParameters.WorkArea;
             Left = workArea.Right - ActualWidth - 16;
             Top = workArea.Top + 16;
@@ -17,4 +19,11 @@ public partial class SessionBadgeWindow : Window
     }
 
     public void SetTimerText(string text) => TimerText.Text = text;
+
+    private void Border_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var menu = new MenuWindow(_main);
+        menu.Owner = this;
+        menu.ShowDialog();
+    }
 }

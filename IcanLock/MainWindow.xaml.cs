@@ -34,11 +34,19 @@ public partial class MainWindow : Window
         _hook.Enable();
         StartClock();
 
+        // Первая настройка: если StudioId не привязан — показываем мастер
+        // выбора студии. Лок-экран до этого не запускаем.
         if (string.IsNullOrEmpty(App.Config.Pc.StudioId))
         {
-            ShowLockScreen();
-            StatusText.Text = "ПК не привязан к студии. Запустите install.bat <STUDIO_UUID> от админа.";
-            return;
+            Hide();
+            var setup = new SetupWindow();
+            var ok = setup.ShowDialog() == true;
+            if (!ok)
+            {
+                System.Windows.Application.Current.Shutdown();
+                return;
+            }
+            Show();
         }
 
         StartHeartbeat();
@@ -49,10 +57,11 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Юзер не может закрыть kiosk — топологически окно никак не закрывается
-        // (нет close-button). Но если кто-то всё же позвал Close — игнорируем
-        // когда сессия не активна.
-        if (_sessionEndsAt is null) e.Cancel = true;
+        // Юзер не может закрыть kiosk через Alt+F4 / системное меню окна.
+        // Закрытие разрешено ТОЛЬКО через Environment.Exit() из UpdateService
+        // (он минует этот хендлер). Если кто-то послал Close любым другим
+        // путём — отклоняем.
+        e.Cancel = true;
     }
 
     private void StartClock()
@@ -137,13 +146,45 @@ public partial class MainWindow : Window
 
         if (_badgeWindow == null)
         {
-            _badgeWindow = new SessionBadgeWindow();
+            _badgeWindow = new SessionBadgeWindow(this);
             _badgeWindow.Show();
         }
         else
         {
             _badgeWindow.Show();
         }
+    }
+
+    /// <summary>
+    /// Зовётся из MenuWindow когда юзер жмёт «Заблокировать сейчас».
+    /// Возвращает lock-экран без закрытия программ — на случай если
+    /// юзер отойдёт от ПК и захочет потом вернуться по тому же PIN.
+    /// </summary>
+    public void RequestLockNow()
+    {
+        _badgeWindow?.Close();
+        _badgeWindow = null;
+        Show();
+        Topmost = true;
+        WindowState = WindowState.Maximized;
+        Activate();
+        PinBox.Clear();
+        PinBox.Focus();
+        StatusText.Text = "Сессия активна, введите PIN чтобы вернуться";
+        StatusText.Foreground = System.Windows.Media.Brushes.LightGreen;
+    }
+
+    /// <summary>
+    /// Зовётся из MenuWindow когда юзер жмёт «Завершить сессию досрочно».
+    /// Закрывает программы и помечает бронь как завершённую.
+    /// </summary>
+    public async void RequestEndSession()
+    {
+        // TODO: дёрнуть бек /bookings/{id}/end-session чтобы он пометил
+        // бронь completed. Пока локально expire-аем — бек сам подхватит
+        // через payment-sync worker.
+        await Task.Yield();
+        ExpireSession("Сессия завершена пользователем");
     }
 
     public void UpdateBadgeText(string text)
@@ -284,6 +325,35 @@ public partial class MainWindow : Window
         if (PinBox.Text.Length == 6 && Regex.IsMatch(PinBox.Text, @"^\d{6}$"))
         {
             await TryRedeemAsync();
+        }
+    }
+
+    private void ChangeStudioBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var setup = new SetupWindow { Owner = this };
+        setup.ShowDialog();
+    }
+
+    private async void UpdateBtn_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateStatusText.Text = "Проверяем сервер…";
+        UpdateBtn.IsEnabled = false;
+        try
+        {
+            await App.Updater.ForceCheckAsync();
+            // Если апдейт был — мы уже не здесь (процесс выходит и
+            // запускает обновлённый exe). Если до сих пор тут — значит
+            // версия совпадает с сервером.
+            UpdateStatusText.Text = $"Актуальная версия " +
+                System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "Ошибка: " + ex.Message;
+        }
+        finally
+        {
+            UpdateBtn.IsEnabled = true;
         }
     }
 
