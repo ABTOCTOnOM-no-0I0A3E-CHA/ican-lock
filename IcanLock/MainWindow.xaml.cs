@@ -114,8 +114,11 @@ public partial class MainWindow : Window
 
     private void ShowLockScreen()
     {
-        LockOverlay.Visibility = Visibility.Visible;
-        SessionBadge.Visibility = Visibility.Collapsed;
+        // Закрываем мини-таймер (если показан после прошлой сессии)
+        _badgeWindow?.Close();
+        _badgeWindow = null;
+
+        Show();
         Topmost = true;
         WindowState = WindowState.Maximized;
         Activate();
@@ -123,20 +126,36 @@ public partial class MainWindow : Window
         PinBox.Focus();
     }
 
+    private SessionBadgeWindow? _badgeWindow;
+
     private void HideLockScreen()
     {
-        LockOverlay.Visibility = Visibility.Collapsed;
-        SessionBadge.Visibility = Visibility.Visible;
-        // Не снимаем Topmost — наш мини-таймер всё ещё поверх. Но окно
-        // должно стать «прозрачным» к кликам — Hit-Test через WS_EX_TRANSPARENT.
-        SetClickThrough(true);
-        WindowState = WindowState.Maximized;
+        // ПОЛНОСТЬЮ скрываем главное окно. Explorer работает как обычный
+        // shell, юзер видит нативный рабочий стол со всеми иконками.
+        // Поверх показываем маленькое отдельное окно-badge с таймером.
+        Hide();
+
+        if (_badgeWindow == null)
+        {
+            _badgeWindow = new SessionBadgeWindow();
+            _badgeWindow.Show();
+        }
+        else
+        {
+            _badgeWindow.Show();
+        }
+    }
+
+    public void UpdateBadgeText(string text)
+    {
+        _badgeWindow?.SetTimerText(text);
     }
 
     private void StartSession(DateTime endsAtUtc)
     {
         _sessionEndsAt = endsAtUtc;
         _warningShown = false;
+        UpdateService.IsSessionActive = true;
         HideLockScreen();
         StartExplorer();
 
@@ -157,9 +176,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        SessionRemainingText.Text = remaining.TotalHours >= 1
+        var text = remaining.TotalHours >= 1
             ? $"{(int)remaining.TotalHours}:{remaining.Minutes:00}:{remaining.Seconds:00}"
             : $"{remaining.Minutes:00}:{remaining.Seconds:00}";
+        UpdateBadgeText(text);
 
         if (!_warningShown && remaining.TotalMinutes <= App.Config.Session.WarningMinutesBeforeEnd)
         {
@@ -187,8 +207,8 @@ public partial class MainWindow : Window
     {
         _sessionEndsAt = null;
         _warningShown = false;
+        UpdateService.IsSessionActive = false;
         _sessionTickTimer.Stop();
-        SetClickThrough(false);
         KillUserPrograms();
         ShowLockScreen();
         StatusText.Text = reason;
